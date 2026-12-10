@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "614301093275",
+    "project_id": "uber-edgeai",
+    "storage_bucket": "uber-edgeai.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:614301093275:android:10e0d10b2914fb51d3253e",
+        "android_client_info": {
+          "package_name": "com.uberedgeai"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAumU2pyZ6_2FXK53_gtNdPSk8LrHk_aOc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

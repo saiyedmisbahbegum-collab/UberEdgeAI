@@ -1,0 +1,69 @@
+{
+  "expo": {
+    "name": "Uber EdgeAI",
+    "slug": "uber-edge-ai",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon/icon_light.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.uberedgeai",
+      "googleServicesFile": "./GoogleService-Info.plist",
+      "icon": {
+        "light": "./assets/icon/icon_light.png",
+        "dark": "./assets/icon/icon_dark.png"
+      },
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "com.uberedgeai",
+      "googleServicesFile": "./google-services.json",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon/icon_round_light.png",
+        "backgroundColor": "#fff6d4"
+      }
+    },
+    "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/icon/icon_round_light.png",
+          "resizeMode": "contain",
+          "backgroundColor": "#fff6d4",
+          "dark": {
+            "image": "./assets/icon/icon_round_dark.png",
+            "resizeMode": "contain",
+            "backgroundColor": "#241E0B"
+          }
+        }
+      ],
+      "@react-native-firebase/app",
+      [
+  "./plugins/withFirebaseBom",
+  {
+    "bom": "34.19.0"
+  }
+],
+      "@react-native-vector-icons/material-design-icons",
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "useFrameworks": "dynamic"
+          }
+        }
+      ],
+      "expo-image",
+      "@react-native-firebase/auth"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "cad40933-0ed3-4190-a4c2-d1b196b80b4c"
+      }
+    },
+    "owner": "misbahbegum"
+  }
+}
