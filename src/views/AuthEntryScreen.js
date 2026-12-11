@@ -1,22 +1,13 @@
 import React, { useMemo, useState } from 'react';
-import {
-  View,
-  Dimensions,
-  Keyboard,
-  Text,
-  Platform,
-  StyleSheet,
-  TouchableOpacity,
-} from 'react-native';
-
+import {View, Keyboard, Text, Platform, StyleSheet, TouchableOpacity, ScrollView, useWindowDimensions,} from 'react-native';
 import { Dropdown } from 'react-native-element-dropdown';
 import { MaterialDesignIcons } from '@react-native-vector-icons/material-design-icons/static';
 import { useAppTheme } from '../theme/useAppTheme';
+import useAuthViewModel from '../viewmodels/useAuthViewModel';
+import useGoogleAuthViewModel from '../viewmodels/useGoogleAuthViewModel';
 import Input from './Components/Input';
 import Botton from './Components/Botton';
 import Header from './Components/Header';
-
-const { width, height } = Dimensions.get('window');
 
 const COUNTRY_CODES = [
   { label: '+91 (IN)', value: '+91' },
@@ -27,245 +18,393 @@ const COUNTRY_CODES = [
   { label: '+65 (SG)', value: '+65' },
 ];
 
-const AuthEntryScreen  = ({ navigation }) => {
+// Expected national phone number lengths
+const PHONE_LENGTHS = {
+  '+91': 10,
+  '+1': 10,
+  '+44': 10,
+  '+971': 9,
+  '+61': 9,
+  '+65': 8,
+};
+
+const AuthEntryScreen = ({ navigation }) => {
+  console.log("in auth screen");
   const { theme } = useAppTheme();
+  const { width } = useWindowDimensions();
+
   const styles = useMemo(() => createStyles(theme), [theme]);
+
+  const {
+    sendPhoneOTP,
+    loading,
+    error: authError,
+  } = useAuthViewModel();
+  const {
+    handleGoogleSignIn,
+    loading: googleLoading,
+    error: googleError,
+  } = useGoogleAuthViewModel();
 
   const [countryCode, setCountryCode] = useState('+91');
   const [inputs, setInputs] = useState({ phone: '' });
   const [errors, setErrors] = useState({});
 
   const isIOS = Platform.OS === 'ios';
-  const indianPhoneRegex = /^[6-9]\d{9}$/;
-  const generalTenDigitRegex = /^\d{10}$/;
+
+  // Responsive content width
+  const contentWidth = Math.min(width - 40, 520);
 
   const handleOnchange = (text, input) => {
-    const digitsOnly = text.replace(/[^0-9]/g, '').slice(0, 10);
-    setInputs((prevState) => ({ ...prevState, [input]: digitsOnly }));
+    const maxDigits = PHONE_LENGTHS[countryCode];
+
+    const digitsOnly = text
+      .replace(/[^0-9]/g, '')
+      .slice(0, maxDigits);
+
+    setInputs(prevState => ({
+      ...prevState,
+      [input]: digitsOnly,
+    }));
+
     if (errors[input]) {
       handleError(null, input);
     }
   };
 
   const handleError = (error, input) => {
-    setErrors((prevState) => ({ ...prevState, [input]: error }));
+    setErrors(prevState => ({
+      ...prevState,
+      [input]: error,
+    }));
   };
 
-  const generateOtp = () => {
-    return Math.floor(100000 + Math.random() * 900000).toString();
+  const handleCountryChange = item => {
+    setCountryCode(item.value);
+
+    // Trim existing input if the new country has fewer digits
+    const maxDigits = PHONE_LENGTHS[item.value];
+
+    setInputs(prevState => ({
+      ...prevState,
+      phone: prevState.phone.slice(0, maxDigits),
+    }));
+
+    handleError(null, 'phone');
   };
 
-  const validate = () => {
+  // Validate phone number and request Firebase OTP
+  const validate = async () => {
+    console.log("in validation of authscreen");
+  c
+    if (loading) return;
+
     Keyboard.dismiss();
+
     const trimmedPhone = inputs.phone.trim();
+    const expectedLength = PHONE_LENGTHS[countryCode];
 
     if (!trimmedPhone) {
       handleError('Please enter your phone number', 'phone');
       return;
     }
 
-    const isValidPhone =
-      countryCode === '+91'
-        ? indianPhoneRegex.test(trimmedPhone)
-        : generalTenDigitRegex.test(trimmedPhone);
+    if (trimmedPhone.length !== expectedLength) {
+      handleError(
+        `Please enter a valid ${expectedLength}-digit phone number`,
+        'phone'
+      );
+      return;
+    }
+    
 
-    if (!isValidPhone) {
-      handleError('Please enter a valid 10-digit phone number', 'phone');
+    handleError(null, 'phone');
+
+    // Firebase expects the phone number in E.164 format
+    const fullPhoneNumber = `${countryCode}${trimmedPhone}`;
+
+    // Request real OTP from Firebase
+    const success = await sendPhoneOTP(fullPhoneNumber);
+
+    if (!success) {
       return;
     }
 
-    const otp = generateOtp();
-    const userType = 'New';
-    const fullPhoneNumber = `${countryCode}${trimmedPhone}`;
-
-    console.log('your otp is:', otp);
-    handleError(null, 'phone');
-
+    // Move to OTP screen only after Firebase succeeds
     navigation.replace('OtpVerificationScreen', {
-      type: 'phone',
-      countryCode,
       phoneno: fullPhoneNumber,
-      user: userType,
-      otpNo: otp,
     });
   };
 
-  const onGooglePress = () => {};
+  const onGooglePress = async () => {
+    console.log("in google press auth screen");
+   
+    if (googleLoading) return;
+
+    const result = await handleGoogleSignIn();
+    console.log("in google press result",result);
+   
+  if (result?.success) {
+    console.log('Google Sign-In Successful');
+    console.log('Firebase User UID:', result.user.uid);
+  } else if (result && !result.cancelled) {
+    console.log('Google Sign-In Failed:', result.error);
+  }
+};
   const onApplePress = () => {};
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.background, height, width }}>
-      <View>
-        <Header />
-        <View style={{ margin: 30, alignContent: 'center' }}>
-          <Text style={styles.labelText}>What's your Phone number?</Text>
-          <View style={styles.phoneRow}>
-            <Dropdown
-              style={styles.dropdown}
-              containerStyle={styles.dropdownContainer}
-              selectedTextStyle={styles.selectedTextStyle}
-              itemTextStyle={styles.itemTextStyle}
-              activeColor={theme.inputBackground}
-              data={COUNTRY_CODES}
-              maxHeight={200}
-              labelField="label"
-              valueField="value"
-              value={countryCode}
-              onChange={(item) => {
-                setCountryCode(item.value);
-              }}
-              renderRightIcon={() => (
-                <MaterialDesignIcons
-                  name="chevron-down"
-                  size={20}
-                  color={theme.textPrimary}
-                />
-              )}
-            />
-             <Input
-                style={{width:'70%',color:theme.textPrimary}}
-                iconName="phone"
-                placeholder="Enter 10-digit phone number"
-                value={inputs.phone}
-                error={errors.phone}
-                onFocus={() => handleError(null, 'phone')}
-                onChangeText={(text) => handleOnchange(text, 'phone')}
-                keyboardType="phone-pad"
-                maxLength={10}
-              />
+    <View style={styles.screen}>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={[styles.content, { width: contentWidth }]}>
+          <View  style={{marginTop:15}}>
+            <Header />
           </View>
 
-          <Botton title="Continue" onPress={validate} width={'100%'} />
-          <View style={styles.container}>
-            <View style={styles.orIndicator} />
-            <Text style={styles.text}>or</Text>
-            <View style={styles.orIndicator} />
-          </View>
-
-          <TouchableOpacity
-            activeOpacity={0.8}
-            style={styles.Ragistrationbutton}
-            onPress={isIOS ? onApplePress : onGooglePress}>
-            <MaterialDesignIcons
-              name={isIOS ? 'apple' : 'google'}
-              size={22}
-              color={theme.textPrimary}
-              style={styles.icon}
-            />
-            <Text style={styles.text}>
-              {isIOS ? 'Continue with Apple' : 'Continue with Google'}
+          <View style={styles.formContainer}>
+            <Text style={styles.labelText}>
+              What's your Phone number?
             </Text>
-          </TouchableOpacity>
 
-          <View style={styles.container}>
-            <View style={styles.orIndicator} />
-            <Text style={styles.text}>or</Text>
-            <View style={styles.orIndicator} />
-          </View>
+            <View style={styles.phoneRow}>
+              <Dropdown
+                style={styles.dropdown}
+                containerStyle={styles.dropdownContainer}
+                selectedTextStyle={styles.selectedTextStyle}
+                itemTextStyle={styles.itemTextStyle}
+                activeColor={theme.inputBackground}
+                data={COUNTRY_CODES}
+                maxHeight={200}
+                labelField="label"
+                valueField="value"
+                value={countryCode}
+                onChange={handleCountryChange}
+                renderRightIcon={() => (
+                  <MaterialDesignIcons
+                    name="chevron-down"
+                    size={20}
+                    color={theme.textPrimary}
+                  />
+                )}
+              />
 
-          <View style={styles.container}>
-            <MaterialDesignIcons
-              name="magnify"
-              size={22}
-              color={theme.textPrimary}
-              style={styles.icon}
+              <View style={styles.phoneInput}>
+                <Input
+                  style={{ flex: 1, color: theme.textPrimary }}
+                  iconName="phone"
+                  placeholder="Enter phone number"
+                  value={inputs.phone}
+                  returnKeyType="done"
+                  error={errors.phone || authError}
+                  onFocus={() => handleError(null, 'phone')}
+                  onChangeText={text =>
+                    handleOnchange(text, 'phone')
+                  }
+                  keyboardType="phone-pad"
+                  maxLength={PHONE_LENGTHS[countryCode]}
+                />
+              </View>
+            </View>
+
+            <Botton
+              title={loading ? 'Sending OTP...' : 'Continue'}
+              onPress={validate}
+              width="100%"
             />
-            <Text style={styles.text}>Find My account</Text>
-          </View>
 
-          <View style={{ alignItems: 'flex-start',marginTop:10 }}>
-            <Text style={styles.BottomText}>You consent to receive a verification code by text or WhatsApp.</Text>
-            <Text style={styles.BottomText}>Messages and data rates may apply</Text>
+            <View style={styles.container}>
+              <View style={styles.orIndicator} />
+              <Text style={styles.text}>or</Text>
+              <View style={styles.orIndicator} />
+            </View>
+
+            <TouchableOpacity
+              activeOpacity={0.8}
+              disabled={!isIOS && googleLoading}
+              style={styles.registrationButton}
+              onPress={isIOS ? onApplePress : onGooglePress}
+            >
+              <MaterialDesignIcons
+                name={isIOS ? 'apple' : 'google'}
+                size={22}
+                color={theme.textPrimary}
+                style={styles.icon}
+              />
+
+              <Text style={styles.text}>
+                {isIOS
+                  ? 'Continue with Apple'
+                  : googleLoading
+                    ? 'Signing in...' : 'Continue with Google'}
+              </Text>
+            </TouchableOpacity>
+
+            <View style={styles.container}>
+              <View style={styles.orIndicator} />
+              <Text style={styles.text}>or</Text>
+              <View style={styles.orIndicator} />
+            </View>
+
+            <View style={styles.findAccount}>
+              <MaterialDesignIcons
+                name="magnify"
+                size={22}
+                color={theme.textPrimary}
+                style={styles.icon}
+              />
+
+              <Text style={styles.text}>
+                Find My account
+              </Text>
+            </View>
+
+            <View style={styles.bottomContainer}>
+              <Text style={styles.bottomText}>
+                You consent to receive a verification code by SMS.
+              </Text>
+
+              <Text style={styles.bottomText}>
+                Messages and data rates may apply.
+              </Text>
+            </View>
           </View>
         </View>
-      </View>
+      </ScrollView>
     </View>
   );
 };
 
-const createStyles = (theme) =>
+const createStyles = theme =>
   StyleSheet.create({
+    screen: {
+      flex: 1,
+      backgroundColor: theme.surface,
+    },
+
+    scrollContent: {
+      flexGrow: 1,
+      alignItems: 'center',
+      paddingBottom: 25,
+    },
+
+    content: {
+      flex: 1,
+      maxWidth: 520,
+      alignSelf: 'center',
+    },
+
+    formContainer: {
+      paddingHorizontal: 10,
+      paddingTop: 20,
+      paddingBottom: 20,
+    },
+
     labelText: {
       color: theme.textPrimary,
       fontSize: 17,
       marginBottom: 10,
-      marginLeft:5,
-      alignSelf:'flex-start',
+      marginLeft: 5,
+      alignSelf: 'flex-start',
     },
+
     phoneRow: {
       flexDirection: 'row',
-      justifyContent: 'space-between',
       alignItems: 'center',
+      gap: 10,
+      marginVertical: 12,
     },
+
     dropdown: {
-      width: '20%',
-      height:60,
-      marginBottom:15,
-      marginTop:15,  
+      width: '29%',
+      height: 55,
       backgroundColor: theme.inputBackground,
       borderRadius: 50,
       borderWidth: 1,
       borderColor: theme.border || theme.primary,
-      paddingHorizontal:25
-     },
+      paddingHorizontal: 10,
+    },
+
     dropdownContainer: {
       backgroundColor: theme.background,
       borderRadius: 12,
       borderWidth: 1,
       borderColor: theme.border || theme.primary,
     },
+
     selectedTextStyle: {
       color: theme.textPrimary,
-      fontSize: 14,
+      fontSize: 13,
       fontWeight: '600',
     },
+
     itemTextStyle: {
       color: theme.textPrimary,
       fontSize: 14,
     },
-    inputWrapper: {
+
+    phoneInput: {
       flex: 1,
+      minWidth: 0,
     },
+
     container: {
       flexDirection: 'row',
       justifyContent: 'center',
       alignItems: 'center',
-      margin: 20,
+      marginVertical: 18,
     },
+
     text: {
       color: theme.textPrimary,
       fontSize: 15,
       lineHeight: 24,
       textAlign: 'center',
     },
-    BottomText: {
+
+    bottomText: {
       color: theme.textPrimary,
-      fontSize: 15,
-      lineHeight: 22,
+      fontSize: 13,
+      lineHeight: 21,
       textAlign: 'center',
     },
+
+    bottomContainer: {
+      alignItems: 'center',
+      marginTop: 10,
+    },
+
     orIndicator: {
       height: 2,
-      width: 100,
-      marginLeft: 15,
-      marginRight: 15,
+      flex: 1,
+      marginHorizontal: 15,
       backgroundColor: theme.primary,
-      marginHorizontal: 3,
       borderRadius: 4,
     },
-    Ragistrationbutton: {
-      height: 55,
+
+    registrationButton: {
+      minHeight: 55,
       width: '100%',
       backgroundColor: theme.inputBackground,
       borderRadius: 50,
       flexDirection: 'row',
       justifyContent: 'center',
       alignItems: 'center',
-      marginTop: 15,
+      marginTop: 5,
     },
+
+    findAccount: {
+      flexDirection: 'row',
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+
     icon: {
       marginRight: 10,
     },
   });
 
-export default AuthEntryScreen ;
+export default AuthEntryScreen;

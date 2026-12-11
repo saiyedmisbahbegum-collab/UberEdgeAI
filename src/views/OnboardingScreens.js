@@ -56,7 +56,7 @@ const Footer = ({
       {currentSlideIndex === slides.length - 1 ? (
         <Botton
           title="GET STARTED"
-          onPress={() => navigation.navigate('VehicleSelectionScreen')}
+          onPress={() => navigation.navigate('AuthEntryScreen')}
           width={buttonWidth}
         />
       ) : (

@@ -1,17 +1,6 @@
-
-import app, {
-  auth,
-  db,
-  storage,
-  realtimeDb,
-} from './firebase';
-
-import {
-  doc,
-  setDoc,
-  getDoc,
-  deleteDoc,
-} from '@react-native-firebase/firestore';
+//firebasetext.js
+import app, {auth,db, storage, realtimeDb,} from './firebase';
+import { doc, setDoc, getDoc, deleteDoc,} from '@react-native-firebase/firestore';
 
 export const testFirebase = () => {
   try {

@@ -4,6 +4,7 @@ import { MaterialDesignIcons } from '@react-native-vector-icons/material-design-
 import { useAppTheme } from '../../theme/useAppTheme'; 
 
 const Input = ({
+  returnKeyType,
   label,
   iconName,
   error,
@@ -27,6 +28,7 @@ const Input = ({
               style={{ marginRight: 10}}
             />
             <TextInput
+              returnKeyType={returnKeyType}
               autoCorrect={false}
               onFocus={() => {
               onFocus();

@@ -1,61 +1,72 @@
-import React, { useMemo } from 'react';
+
+import React, { useMemo, useState, useRef } from 'react';
 import {
   View,
-  Dimensions,
   Keyboard,
-  Text,
   Platform,
   StyleSheet,
-  TouchableOpacity,
   ScrollView,
+  KeyboardAvoidingView,
 } from 'react-native';
 
-import { MaterialDesignIcons } from '@react-native-vector-icons/material-design-icons/static';
 import { useAppTheme } from '../theme/useAppTheme';
 import Input from './Components/Input';
 import Botton from './Components/Botton';
 import Header from './Components/Header';
 
-const { width, height } = Dimensions.get('window');
-
-
 const PersonalInfoScreen = ({ navigation, route }) => {
   const { theme } = useAppTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
 
-  // Pre-fill email or phoneno if passed from previous registration screens
+  // Input references for keyboard navigation
+  const lastNameRef = useRef(null);
+  const emailRef = useRef(null);
+  const phoneRef = useRef(null);
+
+  // Pre-fill verified email or phone
   const passedEmail = route?.params?.email || '';
   const passedPhone = route?.params?.phoneno || '';
 
-  // Lock whichever field was already verified
   const isEmailLocked = Boolean(passedEmail);
   const isPhoneLocked = Boolean(passedPhone);
 
-  const [inputs, setInputs] = React.useState({
+  const [inputs, setInputs] = useState({
     firstName: '',
     lastName: '',
     email: passedEmail,
     phoneno: passedPhone,
   });
-  const [errors, setErrors] = React.useState({});
+
+  const [errors, setErrors] = useState({});
 
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   const phoneRegex = /^(?:\+91|0)?[6-9]\d{9}$/;
 
   const handleOnchange = (text, input) => {
-    setInputs((prevState) => ({ ...prevState, [input]: text }));
+    setInputs(prevState => ({
+      ...prevState,
+      [input]: text,
+    }));
+
     if (errors[input]) {
       handleError(null, input);
     }
   };
 
   const handleError = (error, input) => {
-    setErrors((prevState) => ({ ...prevState, [input]: error }));
+    setErrors(prevState => ({
+      ...prevState,
+      [input]: error,
+    }));
   };
 
   const validate = () => {
     Keyboard.dismiss();
+
     let isValid = true;
+
+    // Clear previous errors
+    setErrors({});
 
     if (!inputs.firstName.trim()) {
       handleError('Please enter your first name', 'firstName');
@@ -94,15 +105,20 @@ const PersonalInfoScreen = ({ navigation, route }) => {
   };
 
   return (
-    <View
-      style={{ flex: 1, backgroundColor: theme.background, width,padding:20 }}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView
+      style={styles.screen}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
       <ScrollView
-        contentContainerStyle={{ flexGrow: 1, paddingBottom: 30 }}
-        keyboardShouldPersistTaps="handled">
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
         <Header />
 
         <View style={styles.formContainer}>
+
+          {/* First Name */}
           <Input
             iconName="account-outline"
             label="First Name"
@@ -110,22 +126,41 @@ const PersonalInfoScreen = ({ navigation, route }) => {
             value={inputs.firstName}
             error={errors.firstName}
             onFocus={() => handleError(null, 'firstName')}
-            onChangeText={(text) => handleOnchange(text, 'firstName')}
+            onChangeText={text => handleOnchange(text, 'firstName')}
             autoCapitalize="words"
+            returnKeyType="next"
+            blurOnSubmit={false}
+            onSubmitEditing={() => lastNameRef.current?.focus()}
           />
 
+          {/* Last Name */}
           <Input
+            ref={lastNameRef}
             iconName="account-outline"
             label="Last Name"
             placeholder="Enter your last name"
             value={inputs.lastName}
             error={errors.lastName}
             onFocus={() => handleError(null, 'lastName')}
-            onChangeText={(text) => handleOnchange(text, 'lastName')}
+            onChangeText={text => handleOnchange(text, 'lastName')}
             autoCapitalize="words"
+            returnKeyType="next"
+            blurOnSubmit={false}
+            onSubmitEditing={() => {
+              if (!isEmailLocked) {
+                emailRef.current?.focus();
+              } else if (!isPhoneLocked) {
+                phoneRef.current?.focus();
+              } else {
+                Keyboard.dismiss();
+                validate();
+              }
+            }}
           />
 
+          {/* Email */}
           <Input
+            ref={emailRef}
             iconName={isEmailLocked ? 'check-circle-outline' : 'email-outline'}
             label="Email"
             placeholder="Enter your email address"
@@ -133,12 +168,24 @@ const PersonalInfoScreen = ({ navigation, route }) => {
             error={errors.email}
             editable={!isEmailLocked}
             onFocus={() => handleError(null, 'email')}
-            onChangeText={(text) => handleOnchange(text, 'email')}
+            onChangeText={text => handleOnchange(text, 'email')}
             autoCapitalize="none"
             keyboardType="email-address"
+            returnKeyType={isPhoneLocked ?"next" :"done"}
+            blurOnSubmit={false}
+            onSubmitEditing={() => {
+              if (!isPhoneLocked) {
+                phoneRef.current?.focus();
+              } else {
+                Keyboard.dismiss();
+                validate();
+              }
+            }}
           />
 
+          {/* Phone Number */}
           <Input
+            ref={phoneRef}
             iconName={isPhoneLocked ? 'check-circle-outline' : 'phone-outline'}
             label="Phone Number"
             placeholder="Enter your 10-digit phone number"
@@ -146,62 +193,46 @@ const PersonalInfoScreen = ({ navigation, route }) => {
             error={errors.phoneno}
             editable={!isPhoneLocked}
             onFocus={() => handleError(null, 'phoneno')}
-            onChangeText={(text) => handleOnchange(text, 'phoneno')}
+            onChangeText={text => handleOnchange(text, 'phoneno')}
             keyboardType="phone-pad"
             maxLength={13}
+            returnKeyType="done"
+            onSubmitEditing={validate}
           />
 
-          <Botton title="Continue" onPress={validate} width={'100%'} />
+          <Botton
+            title="Continue"
+            onPress={validate}
+            width="100%"
+          />
+
         </View>
       </ScrollView>
-    </View>
+    </KeyboardAvoidingView>
   );
 };
 
-const createStyles = (theme) =>
+const createStyles = theme =>
   StyleSheet.create({
-    container: {
-      flexDirection: 'row',
-      justifyContent: 'center',
-      margin: 20,
+    screen: {
+      flex: 1,
+      backgroundColor: theme.background,
     },
-    text: {
-      color: theme.textPrimary,
-      fontSize: 15,
-      marginTop: 5,
-      lineHeight: 24,
-      textAlign: 'center',
+
+    scrollContent: {
+      flexGrow: 1,
+      paddingHorizontal: 20,
+      paddingTop: 20,
+      paddingBottom: 30,
     },
-    BottomText: {
-      color: theme.textPrimary,
-      fontSize: 15,
-      lineHeight: 22,
-      textAlign: 'center',
-    },
-    orIndicator: {
-      height: 2,
-      width: 100,
-      marginTop: 18,
-      marginLeft: 15,
-      marginRight: 15,
-      backgroundColor: theme.primary,
-      marginHorizontal: 3,
-      borderRadius: 4,
-    },
-    Ragistrationbutton: {
-      height: 55,
+
+    formContainer: {
       width: '100%',
-      backgroundColor: theme.inputBackground,
-      borderRadius: 50,
-      flexDirection: 'row',
-      justifyContent: 'center',
-      alignItems: 'center',
-      marginTop: 15,
-    },
-    icon: {
-      marginRight: 10,
+      maxWidth: 600,
+      alignSelf: 'center',
+      marginTop: 25,
+      gap: 16,
     },
   });
 
 export default PersonalInfoScreen;
-
