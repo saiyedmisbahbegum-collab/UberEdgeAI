@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { signInWithGoogle } from '../services/GoogleAuthService';
+import { signOutFromGoogle } from '../services/GoogleAuthService';
+
 
 const useGoogleAuthViewModel = () => {
   console.log("in useGoogleAuthViewModel");
@@ -16,8 +18,11 @@ const useGoogleAuthViewModel = () => {
     setError(null);
 
     try {
+      await signOutFromGoogle();
+      console.log("in handleGoogleSignIn in try removing priveous sign in");
+
       const result = await signInWithGoogle();
-      console.log("in handleGoogleSignIn in try",result);
+      console.log("in handleGoogleSignIn in try signing...",result);
   
       if (!result.success && !result.cancelled) {
         console.log("in handleGoogleSignIn Google Sign-In failed ",result.error);      

@@ -5,15 +5,14 @@ import { getFirestore } from '@react-native-firebase/firestore';
 import { getStorage } from '@react-native-firebase/storage';
 import { getDatabase } from '@react-native-firebase/database';
 
-// Get Firebase app
+// Get the default Firebase app
 const app = getApp();
 
-// Initialize Firebase services
+// Firebase services
 export const auth = getAuth(app);
 export const db = getFirestore(app);
 export const storage = getStorage(app);
 export const realtimeDb = getDatabase(app);
 
-// Default export
+// Export Firebase app
 export default app;
-

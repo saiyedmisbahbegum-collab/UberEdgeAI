@@ -91,7 +91,9 @@ export const signInWithGoogle = async () => {
 };
 
 export const signOutFromGoogle = async () => {
+  console.log('Google Sign-out ');
   try {
+    console.log('Google Sign-out signing out... ');
     await GoogleSignin.signOut();
     await signOut(auth);
   } catch (error) {

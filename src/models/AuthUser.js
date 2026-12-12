@@ -1,17 +1,31 @@
 class AuthUser {
   constructor({
-   
-  }) {
+    uid = null,
+    firstName = '',
+    lastName = '',
+    email = '',
+    phoneNo = '',
+    role = 'driver',
+    authProvider = 'phone',
+    emailVerified = false,
+    phoneVerified = false,
+    emailVerifiedBy = '',
+    phoneVerifiedBy = '',
+    accountStatus = 'pending',
+    createdAt = null,
+    updatedAt = null,
+  } = {}) {
     this.uid = uid;
     this.firstName = firstName;
     this.lastName = lastName;
     this.email = email;
-    this.phoneNumber = phoneNumber;
-    this.profilePhoto = profilePhoto;
+    this.phoneNo = phoneNo;
     this.role = role;
-    this.authProviders = authProviders;
+    this.authProvider = authProvider;
     this.emailVerified = emailVerified;
     this.phoneVerified = phoneVerified;
+    this.emailVerifiedBy = emailVerifiedBy;
+    this.phoneVerifiedBy = phoneVerifiedBy;
     this.accountStatus = accountStatus;
     this.createdAt = createdAt;
     this.updatedAt = updatedAt;
@@ -19,24 +33,24 @@ class AuthUser {
 
   toFirestore() {
     return {
-      uid: this.uid,
       firstName: this.firstName,
       lastName: this.lastName,
       email: this.email,
-      phoneNumber: this.phoneNumber,
-      profilePhoto: this.profilePhoto,
+      phoneNo: this.phoneNo,
       role: this.role,
-      authProviders: this.authProviders,
+      authProvider: this.authProvider,
       emailVerified: this.emailVerified,
       phoneVerified: this.phoneVerified,
+      emailVerifiedBy: this.emailVerifiedBy,
+      phoneVerifiedBy: this.phoneVerifiedBy,
       accountStatus: this.accountStatus,
       createdAt: this.createdAt,
       updatedAt: this.updatedAt,
     };
   }
 
-  static fromFirestore(data) {
-    return new AuthUser(data);
+  static fromFirestore(data = {}, uid = null) {
+    return new AuthUser({ ...data, uid });
   }
 }
 

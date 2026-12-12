@@ -150,30 +150,33 @@ const AuthEntryScreen = ({ navigation }) => {
     console.log('bofore navigation Google Sign-In Successful');
     console.log(' bofore navigation Firebase User UID:', result.user.uid);
 
-    if(result.user.isNewUser){
-         navigation.replace('PersonalInfoScreen', {
-          uid: result.user.uid,
-          email: result.user.email,
-          firstName: result.user.displayName,
-          isNewUser: result.user.isNewUser,
-          emailVerified: result.user.emailVerified,
-          authProvider: 'google',
+    console.log(' in ser type', result.isNewUser);
     
-        });
-        return;
+    const noData=true;
+    console.log(' in old user no data ', result.isNewUser);
+    const navParams = {
+      uid: result.user.uid,
+      email: result.user.email,
+      firstName: result.user.displayName,
+      isNewUser: result.isNewUser,
+      emailVerified: result.user.emailVerified,
+      authProvider: 'google',
+    };   
+    if (!result.isNewUser && noData) {
+      console.log('Old user with no data -> PersonalInfoScreen', result.isNewUser);
+      navigation.replace('PersonalInfoScreen', navParams);
+      return;
+    } 
+    else if (!result.isNewUser && !noData) {
+      console.log('Old user with data -> HomeScreen', result.isNewUser);
+      navigation.replace('HomeScreen', navParams);
+      return;
+    } 
+    else {
+      console.log('New user / fallback -> PersonalInfoScreen', result.isNewUser);
+      navigation.replace('PersonalInfoScreen', navParams);
+      return;
     }
-     navigation.replace('HomeScreen', {
-          uid: result.user.uid,
-          email: result.user.email,
-          firstName: result.user.displayName,
-          isNewUser: result.user.isNewUser,
-          emailVerified: result.user.emailVerified,
-          authProvider: 'google',
-    
-        });
-        return;
-   
-
   } else if (result && !result.cancelled) {
     console.log('Google Sign-In Failed:', result.error);
   }

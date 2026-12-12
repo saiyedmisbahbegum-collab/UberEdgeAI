@@ -1,24 +1,28 @@
 class Driver {
   constructor({
-    uid,
-    did,
-    preferredCityId,
-    vehicleId,
-    dateOfBirth = null,
-    registrationStatus = 'pending',
+    did = null,
+    authId = '',
+    userId = '',
+    city = '',
+    vehicleType = '',
+    dob = null,
+    registrationStatus = 'in_progress',
+    registrationReason = '',
     isProfileComplete = false,
     isAvailable = false,
     approvedAt = null,
-    approvedBy = null,
-    createdAt,
-    updatedAt,
-  }) {
-    this.uid = uid;
+    approvedBy = '',
+    createdAt = null,
+    updatedAt = null,
+  } = {}) {
     this.did = did;
-    this.preferredCityId = preferredCityId;
-    this.vehicleId = vehicleId;
-    this.dateOfBirth = dateOfBirth;
+    this.authId = authId;
+    this.userId = userId;
+    this.city = city;
+    this.vehicleType = vehicleType;
+    this.dob = dob;
     this.registrationStatus = registrationStatus;
+    this.registrationReason = registrationReason;
     this.isProfileComplete = isProfileComplete;
     this.isAvailable = isAvailable;
     this.approvedAt = approvedAt;
@@ -29,12 +33,13 @@ class Driver {
 
   toFirestore() {
     return {
-      uid: this.uid,
-      did: this.did,
-      preferredCityId: this.preferredCityId,
-      vehicleId: this.vehicleId,
-      dateOfBirth: this.dateOfBirth,
+      authId: this.authId,
+      userId: this.userId,
+      city: this.city,
+      vehicleType: this.vehicleType,
+      dob: this.dob,
       registrationStatus: this.registrationStatus,
+      registrationReason: this.registrationReason,
       isProfileComplete: this.isProfileComplete,
       isAvailable: this.isAvailable,
       approvedAt: this.approvedAt,
@@ -44,8 +49,8 @@ class Driver {
     };
   }
 
-  static fromFirestore(data) {
-    return new Driver(data);
+  static fromFirestore(data = {}, did = null) {
+    return new Driver({ ...data, did });
   }
 }
 

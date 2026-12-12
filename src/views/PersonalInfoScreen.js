@@ -1,4 +1,3 @@
-
 import React, { useMemo, useState, useRef } from 'react';
 import {
   View,
@@ -7,9 +6,12 @@ import {
   StyleSheet,
   ScrollView,
   KeyboardAvoidingView,
+  Alert,
 } from 'react-native';
 
 import { useAppTheme } from '../theme/useAppTheme';
+import useUserViewModel from '../viewmodels/useUserViewModel';
+
 import Input from './Components/Input';
 import Botton from './Components/Botton';
 import Header from './Components/Header';
@@ -20,14 +22,14 @@ const formatPhoneForDisplay = phone => {
 
   const cleanPhone = phone.trim();
 
-  if (/^\+91[6-9]\d{9}$/.test(cleanPhone)) {
+  if (/^\+91\d{10}$/.test(cleanPhone)) {
     return `+91 ${cleanPhone.slice(3, 8)} ${cleanPhone.slice(8)}`;
   }
 
   return cleanPhone;
 };
 
-// Normalize phone number for validation
+// Normalize phone number for validation and storage
 const normalizePhone = phone => {
   return phone.replace(/[\s-]/g, '');
 };
@@ -48,9 +50,17 @@ const PersonalInfoScreen = ({ navigation, route }) => {
   const { theme } = useAppTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
 
+  // User ViewModel
+  const {
+    saveUserProfile,
+    loading,
+  } = useUserViewModel();
+
   const lastNameRef = useRef(null);
   const emailRef = useRef(null);
   const phoneRef = useRef(null);
+
+  const [isSaving, setIsSaving] = useState(false);
 
   // Parameters received from previous screen
   const params = route?.params || {};
@@ -77,8 +87,9 @@ const PersonalInfoScreen = ({ navigation, route }) => {
   const [errors, setErrors] = useState({});
 
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  const phoneRegex = /^(?:\+91)?[6-9]\d{9}$/;
+  const phoneRegex = /^(?:\+91)?\d{10}$/;
 
+  // Handle input changes
   const handleOnchange = (text, input) => {
     setInputs(prev => ({
       ...prev,
@@ -91,6 +102,7 @@ const PersonalInfoScreen = ({ navigation, route }) => {
     }));
   };
 
+  // Handle individual input errors
   const handleError = (error, input) => {
     setErrors(prev => ({
       ...prev,
@@ -98,7 +110,7 @@ const PersonalInfoScreen = ({ navigation, route }) => {
     }));
   };
 
-  // Validate form and navigate
+
   const validate = () => {
     Keyboard.dismiss();
 
@@ -139,19 +151,70 @@ const PersonalInfoScreen = ({ navigation, route }) => {
 
     setErrors(newErrors);
 
-    // Stop if validation fails
+    // Return false if validation fails
     if (Object.keys(newErrors).length > 0) {
+      return false;
+    }
+
+    return true;
+  };
+
+  const handleContinue = async () => {
+    // First validate the form
+    if (!validate() || isSaving) {
       return;
     }
 
-    // Continue with registration details
-    navigation.replace('LocationSelectionScreen', {
-      ...params,
-      firstName,
-      lastName,
-      email,
-      phoneno: phone,
-    });
+    try {
+      setIsSaving(true);
+      Keyboard.dismiss();
+
+      const firstName = inputs.firstName.trim();
+      const lastName = inputs.lastName.trim();
+      const email = inputs.email.trim().toLowerCase();
+      const phone = normalizePhone(inputs.phoneno.trim());
+
+      // Prepare user data for Firestore
+      const userData = {
+        firstName,
+        lastName,
+        email,
+        phoneNo: phone,
+
+        role: params.role || 'driver',
+
+        authProvider: params.authProvider || 'phone',
+
+        emailVerified: params.emailVerified === true,
+        phoneVerified: params.phoneVerified === true,
+
+        emailVerifiedBy: params.emailVerifiedBy || '',
+        phoneVerifiedBy: params.phoneVerifiedBy || '',
+      };
+
+      // Save user profile to Firebase
+      await saveUserProfile(userData);
+
+      // Navigate only after successful Firebase save
+      navigation.replace('LocationSelectionScreen', {
+        ...params,
+        firstName,
+        lastName,
+        email,
+        phoneno: phone,
+      });
+
+    } catch (error) {
+      console.error('Personal info save error:', error);
+
+      Alert.alert(
+        'Registration Failed',
+        error?.message ||
+          'Unable to save your information. Please try again.',
+      );
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -200,7 +263,7 @@ const PersonalInfoScreen = ({ navigation, route }) => {
               } else if (!isPhoneLocked) {
                 phoneRef.current?.focus();
               } else {
-                validate();
+                handleContinue();
               }
             }}
           />
@@ -208,7 +271,11 @@ const PersonalInfoScreen = ({ navigation, route }) => {
           {/* Email */}
           <Input
             ref={emailRef}
-            iconName={isEmailLocked ? 'check-circle-outline' : 'email-outline'}
+            iconName={
+              isEmailLocked
+                ? 'check-circle-outline'
+                : 'email-outline'
+            }
             label="Email"
             placeholder="Enter your email address"
             value={inputs.email}
@@ -224,7 +291,7 @@ const PersonalInfoScreen = ({ navigation, route }) => {
               if (!isPhoneLocked) {
                 phoneRef.current?.focus();
               } else {
-                validate();
+                handleContinue();
               }
             }}
           />
@@ -232,7 +299,11 @@ const PersonalInfoScreen = ({ navigation, route }) => {
           {/* Phone Number */}
           <Input
             ref={phoneRef}
-            iconName={isPhoneLocked ? 'check-circle-outline' : 'phone-outline'}
+            iconName={
+              isPhoneLocked
+                ? 'check-circle-outline'
+                : 'phone-outline'
+            }
             label="Phone Number"
             placeholder="Enter your 10-digit phone number"
             value={inputs.phoneno}
@@ -243,13 +314,13 @@ const PersonalInfoScreen = ({ navigation, route }) => {
             keyboardType="phone-pad"
             maxLength={15}
             returnKeyType="done"
-            onSubmitEditing={validate}
+            onSubmitEditing={handleContinue}
           />
 
           {/* Continue */}
           <Botton
-            title="Continue"
-            onPress={validate}
+            title={isSaving || loading ? 'Saving...' : 'Continue'}
+            onPress={handleContinue}
             width="100%"
           />
 
