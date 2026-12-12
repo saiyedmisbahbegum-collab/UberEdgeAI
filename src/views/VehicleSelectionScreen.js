@@ -12,6 +12,7 @@ import { useAppTheme } from '../theme/useAppTheme';
 import Header from './Components/Header';
 import Botton from './Components/Botton';
 import CardView from './Components/CardView';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 const { width, height } = Dimensions.get('window');
 
@@ -70,7 +71,7 @@ const VehicleSelectionScreen = ({ navigation, route }) => {
   };
 
   return (
-    <View style={styles.screen}>
+    <SafeAreaProvider style={styles.screen}>
       <View style={styles.headerWrapper}>
         <Header />
       </View>
@@ -104,7 +105,7 @@ const VehicleSelectionScreen = ({ navigation, route }) => {
         </Text>
         <Botton title={'Continue'} onPress={handleContinue}  />
       </View>
-    </View>
+    </SafeAreaProvider>
   );
 };
 

@@ -8,6 +8,7 @@ import {
 
 import { useAppTheme } from '../theme/useAppTheme';
 import Header from './Components/Header';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 const { width, height } = Dimensions.get('window');
 
@@ -16,12 +17,12 @@ const RegisterAadharScreen = ({ navigation, route }) => {
   const styles = useMemo(() => createStyles(theme), [theme]);
   
   return (
-    <View>
+    <SafeAreaProvider>
       <Header/>
       <View>
         <Text>welcome to adhar screen</Text>
       </View>
-    </View>
+    </SafeAreaProvider>
   );
 };
 

@@ -2,6 +2,7 @@
   "expo": {
     "name": "Uber EdgeAI",
     "slug": "uber-edge-ai",
+    "scheme": "uberedgeai",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon/icon_light.png",
@@ -42,11 +43,11 @@
       ],
       "@react-native-firebase/app",
       [
-  "./plugins/withFirebaseBom",
-  {
-    "bom": "34.19.0"
-  }
-],
+        "./plugins/withFirebaseBom",
+        {
+          "bom": "34.19.0"
+        }
+      ],
       "@react-native-vector-icons/material-design-icons",
       [
         "expo-build-properties",
@@ -57,7 +58,9 @@
         }
       ],
       "expo-image",
-      "@react-native-firebase/auth"
+      "@react-native-firebase/auth",
+      "@react-native-google-signin/google-signin"
+
     ],
     "extra": {
       "eas": {

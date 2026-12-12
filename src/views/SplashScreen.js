@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Image, StatusBar, StyleSheet, useColorScheme, View } from 'react-native';
 import * as ExpoSplashScreen from 'expo-splash-screen';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 export default function SplashScreen({ onFinish }) {
   const colorScheme = useColorScheme();
@@ -21,27 +22,21 @@ export default function SplashScreen({ onFinish }) {
     ? require('../../assets/splash/splash_dark.png')
     : require('../../assets/splash/splash_light.png');
 
+  const color = isDark ? "#241E0B" : "#f3ead2" ;
+  
   return (
-    <View
-      style={[
-        styles.container,
-        { backgroundColor: isDark ? '#000000' : '#ffffff' },
-      ]}
-    >
+    <SafeAreaProvider style={ {flex: 1,backgroundColor:color}} >
       <StatusBar hidden />
       <Image
         source={splashSource}
         style={styles.image}
         resizeMode="cover"
       />
-    </View>
+    </SafeAreaProvider>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
   image: {
     width: '100%',
     height: '100%',

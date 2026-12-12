@@ -1,6 +1,7 @@
 {
   "project_info": {
     "project_number": "614301093275",
+    "firebase_url": "https://uber-edgeai-default-rtdb.asia-southeast1.firebasedatabase.app",
     "project_id": "uber-edgeai",
     "storage_bucket": "uber-edgeai.firebasestorage.app"
   },
@@ -12,7 +13,20 @@
           "package_name": "com.uberedgeai"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "614301093275-ejrtluemaeui38e0je3lm17sc7nbu58n.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.uberedgeai",
+            "certificate_hash": "5e8f16062ea3cd2c4a0d547876baa6f38cabf625"
+          }
+        },
+        {
+          "client_id": "614301093275-hv0h4lf3lde25o65m7c023mvn4j517rv.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyAumU2pyZ6_2FXK53_gtNdPSk8LrHk_aOc"
@@ -20,7 +34,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "614301093275-hv0h4lf3lde25o65m7c023mvn4j517rv.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "614301093275-csa9hbkp2nuk6a1dgq4uoqoqs4plmo2q.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.uberedgeai"
+              }
+            }
+          ]
         }
       }
     }

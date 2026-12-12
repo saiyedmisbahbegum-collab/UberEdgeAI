@@ -8,6 +8,8 @@ import useGoogleAuthViewModel from '../viewmodels/useGoogleAuthViewModel';
 import Input from './Components/Input';
 import Botton from './Components/Botton';
 import Header from './Components/Header';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 const COUNTRY_CODES = [
   { label: '+91 (IN)', value: '+91' },
@@ -96,7 +98,7 @@ const AuthEntryScreen = ({ navigation }) => {
   // Validate phone number and request Firebase OTP
   const validate = async () => {
     console.log("in validation of authscreen");
-  c
+  
     if (loading) return;
 
     Keyboard.dismiss();
@@ -137,7 +139,7 @@ const AuthEntryScreen = ({ navigation }) => {
   };
 
   const onGooglePress = async () => {
-    console.log("in google press auth screen");
+    console.log("auth screen in google press btn");
    
     if (googleLoading) return;
 
@@ -145,8 +147,33 @@ const AuthEntryScreen = ({ navigation }) => {
     console.log("in google press result",result);
    
   if (result?.success) {
-    console.log('Google Sign-In Successful');
-    console.log('Firebase User UID:', result.user.uid);
+    console.log('bofore navigation Google Sign-In Successful');
+    console.log(' bofore navigation Firebase User UID:', result.user.uid);
+
+    if(result.user.isNewUser){
+         navigation.replace('PersonalInfoScreen', {
+          uid: result.user.uid,
+          email: result.user.email,
+          firstName: result.user.displayName,
+          isNewUser: result.user.isNewUser,
+          emailVerified: result.user.emailVerified,
+          authProvider: 'google',
+    
+        });
+        return;
+    }
+     navigation.replace('HomeScreen', {
+          uid: result.user.uid,
+          email: result.user.email,
+          firstName: result.user.displayName,
+          isNewUser: result.user.isNewUser,
+          emailVerified: result.user.emailVerified,
+          authProvider: 'google',
+    
+        });
+        return;
+   
+
   } else if (result && !result.cancelled) {
     console.log('Google Sign-In Failed:', result.error);
   }
@@ -154,7 +181,7 @@ const AuthEntryScreen = ({ navigation }) => {
   const onApplePress = () => {};
 
   return (
-    <View style={styles.screen}>
+    <SafeAreaProvider style={styles.screen}>
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
@@ -198,7 +225,7 @@ const AuthEntryScreen = ({ navigation }) => {
                   iconName="phone"
                   placeholder="Enter phone number"
                   value={inputs.phone}
-                  returnKeyType="done"
+                  //returnKeyType="done"
                   error={errors.phone || authError}
                   onFocus={() => handleError(null, 'phone')}
                   onChangeText={text =>
@@ -242,6 +269,11 @@ const AuthEntryScreen = ({ navigation }) => {
                     ? 'Signing in...' : 'Continue with Google'}
               </Text>
             </TouchableOpacity>
+            {googleError && (
+              <Text style={{ color: theme.error, fontSize: 12, textAlign: 'center', marginTop: 8 }}>
+                {googleError}
+              </Text>
+            )}
 
             <View style={styles.container}>
               <View style={styles.orIndicator} />
@@ -274,7 +306,7 @@ const AuthEntryScreen = ({ navigation }) => {
           </View>
         </View>
       </ScrollView>
-    </View>
+    </SafeAreaProvider>
   );
 };
 

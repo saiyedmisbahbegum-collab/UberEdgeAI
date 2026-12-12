@@ -14,6 +14,7 @@ import { useAppTheme } from '../theme/useAppTheme';
 import Header from './Components/Header';
 import Input from './Components/Input';
 import Botton from './Components/Botton';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 const { width, height } = Dimensions.get('window');
 
@@ -54,7 +55,7 @@ const LocationSelectionScreen = ({ navigation, route }) => {
     };
   
   return (
-    <View style={styles.screen}>
+    <SafeAreaProvider style={styles.screen}>
       <Header/>
       <View>
         <Text style={styles.title}>Earn with Uber EdgeAI </Text>
@@ -76,7 +77,7 @@ const LocationSelectionScreen = ({ navigation, route }) => {
       <View style={{marginTop:30,marginBottom:30, alignSelf:'center',width:'40%'}}>
         <Botton title={'continue'} onPress={validate}/>
       </View>
-    </View>
+    </SafeAreaProvider>
   );
 };
 

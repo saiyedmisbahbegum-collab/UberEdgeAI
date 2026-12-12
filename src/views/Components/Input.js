@@ -18,7 +18,7 @@ const Input = ({
     const [hidePassword, setHidePassword] = React.useState(password);
     const [isFocused, setIsFocused] = React.useState(false);
     return (
-        <View style={{marginBottom: 20}}>
+        <View>
           {label && <Text style={styles.label}>{label}</Text>}
           <View style={[ styles.inputContainer, ]}>
             <MaterialDesignIcons
@@ -59,8 +59,7 @@ const Input = ({
 const createStyles = (theme) =>  StyleSheet.create({
     label: {
         marginLeft: 10,
-        marginBottom:15,
-        marginTop:10,
+        marginBottom:10,
         fontSize: 14,
         fontWeight: '500',
         color: theme.secondaryText,

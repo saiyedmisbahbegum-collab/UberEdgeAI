@@ -14,94 +14,144 @@ import Input from './Components/Input';
 import Botton from './Components/Botton';
 import Header from './Components/Header';
 
+// Format phone number for display
+const formatPhoneForDisplay = phone => {
+  if (!phone) return '';
+
+  const cleanPhone = phone.trim();
+
+  if (/^\+91[6-9]\d{9}$/.test(cleanPhone)) {
+    return `+91 ${cleanPhone.slice(3, 8)} ${cleanPhone.slice(8)}`;
+  }
+
+  return cleanPhone;
+};
+
+// Normalize phone number for validation
+const normalizePhone = phone => {
+  return phone.replace(/[\s-]/g, '');
+};
+
+// Split Google's display name when firstName/lastName aren't supplied
+const getGoogleNames = params => {
+  const fullName = (params?.displayName || '').trim();
+
+  const parts = fullName.split(/\s+/).filter(Boolean);
+
+  return {
+    firstName: params?.firstName || parts[0] || '',
+    lastName: params?.lastName || parts.slice(1).join(' ') || '',
+  };
+};
+
 const PersonalInfoScreen = ({ navigation, route }) => {
   const { theme } = useAppTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
 
-  // Input references for keyboard navigation
   const lastNameRef = useRef(null);
   const emailRef = useRef(null);
   const phoneRef = useRef(null);
 
-  // Pre-fill verified email or phone
-  const passedEmail = route?.params?.email || '';
-  const passedPhone = route?.params?.phoneno || '';
+  // Parameters received from previous screen
+  const params = route?.params || {};
 
-  const isEmailLocked = Boolean(passedEmail);
-  const isPhoneLocked = Boolean(passedPhone);
+  const passedEmail = params.email || '';
+  const passedPhone = params.phoneno || '';
+
+  const googleNames = getGoogleNames(params);
+
+  // Lock only verified information
+  const isEmailLocked =
+    Boolean(passedEmail) && params.emailVerified === true;
+
+  const isPhoneLocked =
+    Boolean(passedPhone) && params.phoneVerified === true;
 
   const [inputs, setInputs] = useState({
-    firstName: '',
-    lastName: '',
+    firstName: googleNames.firstName,
+    lastName: googleNames.lastName,
     email: passedEmail,
-    phoneno: passedPhone,
+    phoneno: formatPhoneForDisplay(passedPhone),
   });
 
   const [errors, setErrors] = useState({});
 
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  const phoneRegex = /^(?:\+91|0)?[6-9]\d{9}$/;
+  const phoneRegex = /^(?:\+91)?[6-9]\d{9}$/;
 
   const handleOnchange = (text, input) => {
-    setInputs(prevState => ({
-      ...prevState,
+    setInputs(prev => ({
+      ...prev,
       [input]: text,
     }));
 
-    if (errors[input]) {
-      handleError(null, input);
-    }
+    setErrors(prev => ({
+      ...prev,
+      [input]: null,
+    }));
   };
 
   const handleError = (error, input) => {
-    setErrors(prevState => ({
-      ...prevState,
+    setErrors(prev => ({
+      ...prev,
       [input]: error,
     }));
   };
 
+  // Validate form and navigate
   const validate = () => {
     Keyboard.dismiss();
 
-    let isValid = true;
+    const newErrors = {};
 
-    // Clear previous errors
-    setErrors({});
+    const firstName = inputs.firstName.trim();
+    const lastName = inputs.lastName.trim();
+    const email = inputs.email.trim().toLowerCase();
+    const phone = normalizePhone(inputs.phoneno.trim());
 
-    if (!inputs.firstName.trim()) {
-      handleError('Please enter your first name', 'firstName');
-      isValid = false;
+    // First name
+    if (!firstName) {
+      newErrors.firstName = 'Please enter your first name';
+    } else if (!/^[\p{L}]+(?:[ '\-][\p{L}]+)*$/u.test(firstName)) {
+      newErrors.firstName = 'Please enter a valid first name';
     }
 
-    if (!inputs.lastName.trim()) {
-      handleError('Please enter your last name', 'lastName');
-      isValid = false;
+    // Last name
+    if (!lastName) {
+      newErrors.lastName = 'Please enter your last name';
+    } else if (!/^[\p{L}]+(?:[ '\-][\p{L}]+)*$/u.test(lastName)) {
+      newErrors.lastName = 'Please enter a valid last name';
     }
 
-    if (!inputs.email.trim()) {
-      handleError('Please enter your email address', 'email');
-      isValid = false;
-    } else if (!emailRegex.test(inputs.email.trim())) {
-      handleError('Please enter a valid email address', 'email');
-      isValid = false;
+    // Email
+    if (!email) {
+      newErrors.email = 'Please enter your email address';
+    } else if (!emailRegex.test(email)) {
+      newErrors.email = 'Please enter a valid email address';
     }
 
-    if (!inputs.phoneno.trim()) {
-      handleError('Please enter your phone number', 'phoneno');
-      isValid = false;
-    } else if (!phoneRegex.test(inputs.phoneno.trim())) {
-      handleError('Please enter a valid 10-digit phone number', 'phoneno');
-      isValid = false;
+    // Phone number
+    if (!phone) {
+      newErrors.phoneno = 'Please enter your phone number';
+    } else if (!phoneRegex.test(phone)) {
+      newErrors.phoneno = 'Please enter a valid 10-digit phone number';
     }
 
-    if (isValid) {
-      navigation.replace('LocationSelectionScreen', {
-        firstName: inputs.firstName.trim(),
-        lastName: inputs.lastName.trim(),
-        email: inputs.email.trim().toLowerCase(),
-        phoneno: inputs.phoneno.trim(),
-      });
+    setErrors(newErrors);
+
+    // Stop if validation fails
+    if (Object.keys(newErrors).length > 0) {
+      return;
     }
+
+    // Continue with registration details
+    navigation.replace('LocationSelectionScreen', {
+      ...params,
+      firstName,
+      lastName,
+      email,
+      phoneno: phone,
+    });
   };
 
   return (
@@ -127,7 +177,6 @@ const PersonalInfoScreen = ({ navigation, route }) => {
             error={errors.firstName}
             onFocus={() => handleError(null, 'firstName')}
             onChangeText={text => handleOnchange(text, 'firstName')}
-            autoCapitalize="words"
             returnKeyType="next"
             blurOnSubmit={false}
             onSubmitEditing={() => lastNameRef.current?.focus()}
@@ -143,7 +192,6 @@ const PersonalInfoScreen = ({ navigation, route }) => {
             error={errors.lastName}
             onFocus={() => handleError(null, 'lastName')}
             onChangeText={text => handleOnchange(text, 'lastName')}
-            autoCapitalize="words"
             returnKeyType="next"
             blurOnSubmit={false}
             onSubmitEditing={() => {
@@ -152,7 +200,6 @@ const PersonalInfoScreen = ({ navigation, route }) => {
               } else if (!isPhoneLocked) {
                 phoneRef.current?.focus();
               } else {
-                Keyboard.dismiss();
                 validate();
               }
             }}
@@ -171,13 +218,12 @@ const PersonalInfoScreen = ({ navigation, route }) => {
             onChangeText={text => handleOnchange(text, 'email')}
             autoCapitalize="none"
             keyboardType="email-address"
-            returnKeyType={isPhoneLocked ?"next" :"done"}
+            returnKeyType={isPhoneLocked ? 'done' : 'next'}
             blurOnSubmit={false}
             onSubmitEditing={() => {
               if (!isPhoneLocked) {
                 phoneRef.current?.focus();
               } else {
-                Keyboard.dismiss();
                 validate();
               }
             }}
@@ -195,11 +241,12 @@ const PersonalInfoScreen = ({ navigation, route }) => {
             onFocus={() => handleError(null, 'phoneno')}
             onChangeText={text => handleOnchange(text, 'phoneno')}
             keyboardType="phone-pad"
-            maxLength={13}
+            maxLength={15}
             returnKeyType="done"
             onSubmitEditing={validate}
           />
 
+          {/* Continue */}
           <Botton
             title="Continue"
             onPress={validate}
@@ -216,7 +263,7 @@ const createStyles = theme =>
   StyleSheet.create({
     screen: {
       flex: 1,
-      backgroundColor: theme.background,
+      backgroundColor: theme.surface,
     },
 
     scrollContent: {
@@ -230,7 +277,7 @@ const createStyles = theme =>
       width: '100%',
       maxWidth: 600,
       alignSelf: 'center',
-      marginTop: 25,
+      marginTop: 20,
       gap: 16,
     },
   });

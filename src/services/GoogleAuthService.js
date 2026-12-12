@@ -1,9 +1,32 @@
-import { GoogleSignin } from '@react-native-google-signin/google-signin';
-import {GoogleAuthProvider,signInWithCredential,} from '@react-native-firebase/auth';
-import { collection, query, where, getDocs,} from '@react-native-firebase/firestore';
+import {
+  GoogleSignin,
+  statusCodes,
+} from '@react-native-google-signin/google-signin';
+import {
+  GoogleAuthProvider,
+  signInWithCredential,
+  signOut,
+} from '@react-native-firebase/auth';
+import {
+  doc,
+  getDoc,
+} from '@react-native-firebase/firestore';
 import { auth, db } from '../../firebase';
-import './config/googleSignInConfig';
+const WEB_CLIENT_ID = [
+  '614301093275',
+  '-hv0h4lf3lde25o65m7c023mvn4j517rv',
+  '.apps.googleusercontent.com',
+].join('');
 
+GoogleSignin.configure({
+  webClientId: WEB_CLIENT_ID,
+});
+/*{
+GoogleSignin.configure({ 
+  //webClientId: '614301093275-ejrtluemaeui38e0je3lm17sc7nbu58n.apps.googleusercontent.com',
+  webClientId: 'https://googleusercontent.com',
+});
+}*/
 export const signInWithGoogle = async () => {
   try {
     await GoogleSignin.hasPlayServices({
@@ -19,40 +42,27 @@ export const signInWithGoogle = async () => {
       };
     }
 
-    const idToken = response.data.idToken;
+    const idToken = response.data?.idToken;
 
     if (!idToken) {
       throw new Error('Google ID token was not received.');
     }
 
     const credential = GoogleAuthProvider.credential(idToken);
-
-    const userCredential = await signInWithCredential(
-      auth,
-      credential,
-    );
-
+    const userCredential = await signInWithCredential(auth, credential);
     const firebaseUser = userCredential.user;
 
-    // Find existing user using Firebase Authentication UID
-    const usersRef = collection(db, 'users');
+    // Fetch single document directly at users/{firebaseUser.uid}
+    const userDocRef = doc(db, 'users', firebaseUser.uid);
+    const userDocSnap = await getDoc(userDocRef);
 
-    const userQuery = query(
-      usersRef,
-      where('uid', '==', firebaseUser.uid),
-    );
-
-    const userSnapshot = await getDocs(userQuery);
-
-    if (!userSnapshot.empty) {
-      const userDoc = userSnapshot.docs[0];
-
+    if (userDocSnap.exists()) {
       return {
         success: true,
         isNewUser: false,
         user: firebaseUser,
-        userData: userDoc.data(),
-        documentId: userDoc.id,
+        userData: userDocSnap.data(),
+        documentId: userDocSnap.id,
       };
     }
 
@@ -62,14 +72,29 @@ export const signInWithGoogle = async () => {
       user: firebaseUser,
       userData: null,
     };
-
   } catch (error) {
+    if (error.code === statusCodes.SIGN_IN_CANCELLED) {
+      return {
+        success: false,
+        cancelled: true,
+      };
+    }
+
     console.log('Google Sign-In Error:', error);
 
     return {
       success: false,
       cancelled: false,
-      error: error.message,
+      error: error.message || 'Google Sign-In failed.',
     };
+  }
+};
+
+export const signOutFromGoogle = async () => {
+  try {
+    await GoogleSignin.signOut();
+    await signOut(auth);
+  } catch (error) {
+    console.log('Google Sign-Out Error:', error);
   }
 };

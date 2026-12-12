@@ -4,6 +4,7 @@ import { MaterialDesignIcons } from '@react-native-vector-icons/material-design-
 import { useAppTheme } from '../theme/useAppTheme';
 import Header from './Components/Header';
 import DropdownMenu from './Components/DropdownMenu';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 const IdProofDetailScreen = ({ navigation, route }) => {
   const { theme } = useAppTheme();
@@ -110,7 +111,9 @@ const IdProofDetailScreen = ({ navigation, route }) => {
   ];
  
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={{ paddingBottom: 40 }}>
+    <SafeAreaProvider style={styles.screen} >
+      
+    <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
       <Header />
 
       <View style={styles.topContainer}>
@@ -205,6 +208,7 @@ const IdProofDetailScreen = ({ navigation, route }) => {
         </TouchableOpacity>
       </View>
     </ScrollView>
+    </SafeAreaProvider>
   );
 };
 

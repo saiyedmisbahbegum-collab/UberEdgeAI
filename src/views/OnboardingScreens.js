@@ -14,6 +14,7 @@ import { useAppTheme } from '../theme/useAppTheme';
 import Botton from './Components/Botton';
 import Header from './Components/Header';
 
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 // Individual slide component
 const SlideItem = ({ item, styles }) => (
   <View style={styles.slideContainer}>
@@ -151,7 +152,7 @@ const OnbordingScreens = ({ navigation }) => {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaProvider style={styles.container}>
       <StatusBar
         backgroundColor={theme.background}
         barStyle={isDarkMode ? 'light-content' : 'dark-content'}
@@ -190,7 +191,7 @@ const OnbordingScreens = ({ navigation }) => {
         navigation={navigation}
         buttonWidth={buttonWidth}
       />
-    </SafeAreaView>
+    </SafeAreaProvider>
   );
 };
 
