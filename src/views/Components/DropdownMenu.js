@@ -1,6 +1,5 @@
 import React, { useState, useMemo } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { MaterialDesignIcons } from '@react-native-vector-icons/material-design-icons/static';
 import { useAppTheme } from '../../theme/useAppTheme';
 
 const DropdownMenu = ({ title, onPress, rightIcon, items = [] }) => {
@@ -78,6 +77,8 @@ const createStyles = (theme) =>
       alignItems: 'center',
     },
     subtitle: {
+      justifyContent: 'center',
+      alignItems: 'center',
       color: theme.textPrimary,
       fontSize: 14,
       lineHeight: 23,

@@ -9,8 +9,6 @@ class AuthUser {
     authProvider = 'phone',
     emailVerified = false,
     phoneVerified = false,
-    emailVerifiedBy = '',
-    phoneVerifiedBy = '',
     accountStatus = 'pending',
     createdAt = null,
     updatedAt = null,
@@ -24,8 +22,6 @@ class AuthUser {
     this.authProvider = authProvider;
     this.emailVerified = emailVerified;
     this.phoneVerified = phoneVerified;
-    this.emailVerifiedBy = emailVerifiedBy;
-    this.phoneVerifiedBy = phoneVerifiedBy;
     this.accountStatus = accountStatus;
     this.createdAt = createdAt;
     this.updatedAt = updatedAt;
@@ -41,8 +37,6 @@ class AuthUser {
       authProvider: this.authProvider,
       emailVerified: this.emailVerified,
       phoneVerified: this.phoneVerified,
-      emailVerifiedBy: this.emailVerifiedBy,
-      phoneVerifiedBy: this.phoneVerifiedBy,
       accountStatus: this.accountStatus,
       createdAt: this.createdAt,
       updatedAt: this.updatedAt,

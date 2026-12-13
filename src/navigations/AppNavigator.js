@@ -16,14 +16,16 @@ import RegisterRCScreen from '../views/RegisterRCScreen';
 import RegisterProfilePhotoScreen from '../views/RegisterProfilePhotoScreen';
 import RegisterAadharScreen from '../views/RegisterAadharScreen';
 import RegisterDriveingLincenseScreen from '../views/RegisterDriveingLincenseScreen';
+import SuccessMessageScreen from '../views/SuccessMessageScreen';
 
 const Stack = createStackNavigator();
 
 const AppNavigator = () => {
   return (
-    <Stack.Navigator initialRouteName="OnboardingScreens">
+    <Stack.Navigator initialRouteName="SplashScreen">
       <Stack.Screen
         name="SplashScreen"
+      //  initialRouteName="SplashScreen"
         component={SplashScreen}
         options={{ headerShown: false }}
       />
@@ -90,6 +92,11 @@ const AppNavigator = () => {
       <Stack.Screen
         name="RegisterProfilePhotoScreen"
         component={RegisterProfilePhotoScreen}
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen
+        name="SuccessMessageScreen"
+        component={SuccessMessageScreen}
         options={{ headerShown: false }}
       />
       <Stack.Screen

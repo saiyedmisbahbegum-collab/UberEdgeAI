@@ -1,0 +1,175 @@
+Uber EdgeAI – Updated Development Task List
+
+Final submission: 20 December 2026, 6:00 PM
+Development period: 9–18 December 2026
+Reserved buffer: 19–20 December 2026
+Daily availability: 6–7 hours
+
+Development Schedule
+
+Day 1 – 9 December: Firebase Setup & Database Architecture
+
+- [x] Review existing React Native project and MVVM structure.
+- [x] Create/configure Firebase project.
+- [ ] Connect Firebase to React Native.
+- [ ] Configure Firebase Authentication, Firestore and Storage.
+- [ ] Set up Realtime Database for live location.
+- [x] Finalize database collections and document structure.
+- [x] Plan registration and approval status fields.
+- [ ] Test Firebase connectivity.
+
+Deliverable: Firebase connected and database architecture ready.
+
+Day 2 – 10 December: Authentication
+
+- [ ] Implement phone-number authentication.
+- [ ] Implement OTP verification.
+- [ ] Implement Google Sign-In.
+- [ ] Set up Apple Sign-In integration.
+- [ ] Handle login and logout.
+- [ ] Check whether the driver is new or already registered.
+- [ ] Navigate existing drivers to Home and new drivers to registration.
+
+Deliverable: Authentication and navigation flow working.
+
+Day 3 – 11 December: Driver Information
+
+- [ ] Connect existing registration UI to Firebase.
+- [ ] Save first name and last name.
+- [ ] Save email and phone number.
+- [ ] Handle prefilled information from Google Sign-In.
+- [ ] Save and retrieve driver profile.
+- [ ] Implement registration progress tracking.
+- [ ] Test registration data persistence.
+
+Deliverable: Driver information saved and retrieved from Firestore.
+
+Day 4 – 12 December: City, Vehicle & Documents
+
+- [ ] Implement preferred city selection.
+- [ ] Implement vehicle selection (Bike, Car, Auto).
+- [ ] Save vehicle information.
+- [ ] Implement driving licence submission.
+- [ ] Implement Aadhaar document submission.
+- [ ] Implement RC number/document submission.
+- [ ] Implement profile photo upload.
+- [ ] Upload files to Firebase Storage.
+- [ ] Save document references and submission status in Firestore.
+
+Deliverable: Complete driver registration and document submission.
+
+Day 5 – 13 December: Web Admin Panel
+
+- [ ] Create basic admin web application.
+- [ ] Implement admin login.
+- [ ] Display registered drivers.
+- [ ] View driver profile and submitted documents.
+- [ ] Implement approve/reject driver functionality.
+- [ ] Update driver approval status securely.
+- [ ] Display basic driver activity.
+
+Deliverable: Admin can review and approve/reject drivers.
+
+Day 6 – 14 December: Customer App
+
+- [ ] Implement basic customer registration/login.
+- [ ] Create customer profile.
+- [ ] Display map and current location.
+- [ ] Implement pickup location selection.
+- [ ] Implement destination selection.
+- [ ] Display estimated route and fare.
+- [ ] Create ride booking request.
+- [ ] Save ride details in Firestore.
+
+Deliverable: Customer can register and request a ride.
+
+Day 7 – 15 December: Maps & GPS Tracking
+
+- [ ] Configure Google Maps.
+- [ ] Display current driver location.
+- [ ] Implement continuous GPS tracking.
+- [ ] Implement background location tracking.
+- [ ] Send driver location to Firebase Realtime Database.
+- [ ] Display driver location on the customer map.
+- [ ] Test location updates on a physical device.
+
+Deliverable: Customer can see the driver's live location.
+
+Day 8 – 16 December: Trip Management & Dynamic Routing
+
+- [ ] Implement ride request notifications/updates.
+- [ ] Implement driver accept/reject functionality.
+- [ ] Implement trip status updates.
+- [ ] Implement pickup and destination navigation.
+- [ ] Implement trip start and completion.
+- [ ] Synchronize trip status between driver and customer.
+- [ ] Implement route recalculation/update.
+- [ ] Display available surge pricing and trip information.
+
+Deliverable: Basic complete ride lifecycle working.
+
+Day 9 – 17 December: AI & Offline Functionality
+
+- [ ] Implement basic GPS smoothing.
+- [ ] Implement ETA correction using location and movement data.
+- [ ] Investigate optional AI route recommendations if time permits.
+- [ ] Set up SQLite local storage.
+- [ ] Store location/trip updates when offline.
+- [ ] Implement automatic synchronization when connectivity returns.
+- [ ] Test offline and online transitions.
+
+Deliverable: Basic AI-assisted location/ETA and offline synchronization.
+
+Day 10 – 18 December: Integration & Final Testing
+
+- [ ] Integrate Driver App, Customer App and Admin Panel.
+- [ ] Test complete driver registration flow.
+- [ ] Test admin approval flow.
+- [ ] Test customer ride booking.
+- [ ] Test driver acceptance and trip completion.
+- [ ] Test live location and route updates.
+- [ ] Test offline synchronization.
+- [ ] Fix critical bugs.
+- [ ] Verify Firebase security rules and document access.
+- [ ] Generate final Android build.
+- [ ] Prepare project demonstration and submission files.
+
+Deliverable: Integrated project ready for submission.
+
+---
+
+Reserved Buffer – Do Not Schedule Development
+
+19 December
+
+- [ ] Reserved for unexpected technical issues.
+- [ ] Use only if development or integration has been delayed.
+
+20 December
+
+- [ ] Final emergency fixes, if required.
+- [ ] Verify submission files.
+- [ ] Submit the project before 6:00 PM.
+
+Important: These two days are not part of the planned development schedule. Do not move normal tasks into them.
+
+Daily Working Method
+
+For each development day:
+
+1. Understand the feature and required concepts.
+2. Watch only the relevant tutorial/module.
+3. Implement the feature yourself.
+4. Integrate it with the existing project.
+5. Test and fix errors.
+6. Commit working code to GitHub.
+
+Scope Priorities
+
+Must complete: Driver registration, authentication, admin approval, customer booking, live tracking, trip lifecycle and basic offline synchronization.
+
+Basic implementation is acceptable: Surge pricing display, AI GPS smoothing, ETA correction and dynamic route updates.
+
+Optional if time permits: AI route recommendations and advanced optimizations.
+
+The goal is a working MVP covering all three modules, not a production-scale Uber clone. The final two days remain reserved. this is my task list of UberEdgeAI App we do it togather

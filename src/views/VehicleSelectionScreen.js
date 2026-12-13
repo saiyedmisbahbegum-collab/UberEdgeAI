@@ -8,6 +8,7 @@ import {
   Alert,
 } from 'react-native';
 
+import useDriverViewModel from '../viewmodels/useDriverViewModel';
 import { useAppTheme } from '../theme/useAppTheme';
 import Header from './Components/Header';
 import Botton from './Components/Botton';
@@ -22,10 +23,8 @@ const VehicleSelectionScreen = ({ navigation, route }) => {
   const styles = useMemo(() => createStyles(theme), [theme]);
   const flatListRef = useRef(null);
 
-  // Default selected card ID ('1' = Bike)
-  const [selectedId, setSelectedId] = useState('1');
-
-  const { firstName, lastName, email, phoneno,city } = route?.params || {};
+  const [selectedId, setSelectedId] = useState(null);
+ const { driverData, updateDriverData } = useDriverViewModel();
 
   const slides = useMemo(
     () => [
@@ -58,16 +57,9 @@ const VehicleSelectionScreen = ({ navigation, route }) => {
       Alert.alert('Selection Required', 'Please select a vehicle type to continue.');
       return;
     }
-
-    // Replace 'NextScreenName' with the actual screen name from your navigator
-    navigation.navigate('IdProofDetailScreen', {
-      firstName,
-      lastName,
-      email,
-      phoneno,
-      city,
-      rideType: selectedVehicle.title,
-    });
+    updateDriverData({ vehicleType: selectedVehicle.title });
+    console.log('Saved to DriverContext vehical selection:', updateDriverData);
+    navigation.navigate('IdProofDetailScreen');
   };
 
   return (

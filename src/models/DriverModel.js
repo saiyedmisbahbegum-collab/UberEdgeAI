@@ -1,8 +1,8 @@
 class Driver {
   constructor({
     did = null,
-    authId = '',
-    userId = '',
+    uid = '',
+    state='',
     city = '',
     vehicleType = '',
     dob = null,
@@ -16,10 +16,10 @@ class Driver {
     updatedAt = null,
   } = {}) {
     this.did = did;
-    this.authId = authId;
-    this.userId = userId;
-    this.city = city;
+    this.uid = uid;
     this.vehicleType = vehicleType;
+    this.state = state;
+    this.city = city;
     this.dob = dob;
     this.registrationStatus = registrationStatus;
     this.registrationReason = registrationReason;
@@ -33,8 +33,8 @@ class Driver {
 
   toFirestore() {
     return {
-      authId: this.authId,
-      userId: this.userId,
+      uid: this.uid,
+      state: this.state,
       city: this.city,
       vehicleType: this.vehicleType,
       dob: this.dob,

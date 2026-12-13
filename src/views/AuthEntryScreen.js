@@ -5,11 +5,14 @@ import { MaterialDesignIcons } from '@react-native-vector-icons/material-design-
 import { useAppTheme } from '../theme/useAppTheme';
 import useAuthViewModel from '../viewmodels/useAuthViewModel';
 import useGoogleAuthViewModel from '../viewmodels/useGoogleAuthViewModel';
+import useUserViewModel from '../viewmodels/useUserViewModel';
+import useDriverViewModel from '../viewmodels/useDriverViewModel';
+import { usePersistentStorageViewModel } from '../viewmodels/usePersistentStorageViewModel';
 import Input from './Components/Input';
 import Botton from './Components/Botton';
 import Header from './Components/Header';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { SafeAreaView } from 'react-native-safe-area-context';
+
 
 const COUNTRY_CODES = [
   { label: '+91 (IN)', value: '+91' },
@@ -31,22 +34,15 @@ const PHONE_LENGTHS = {
 };
 
 const AuthEntryScreen = ({ navigation }) => {
+
   console.log("in auth screen");
   const { theme } = useAppTheme();
   const { width } = useWindowDimensions();
 
   const styles = useMemo(() => createStyles(theme), [theme]);
 
-  const {
-    sendPhoneOTP,
-    loading,
-    error: authError,
-  } = useAuthViewModel();
-  const {
-    handleGoogleSignIn,
-    loading: googleLoading,
-    error: googleError,
-  } = useGoogleAuthViewModel();
+  const {sendPhoneOTP, loading, error: authError, } = useAuthViewModel();
+  const { handleGoogleSignIn, loading: googleLoading, error: googleError,} = useGoogleAuthViewModel();
 
   const [countryCode, setCountryCode] = useState('+91');
   const [inputs, setInputs] = useState({ phone: '' });
@@ -56,6 +52,11 @@ const AuthEntryScreen = ({ navigation }) => {
 
   // Responsive content width
   const contentWidth = Math.min(width - 40, 520);
+  
+  const { userCheckExists } = useUserViewModel();
+  const { driverCheckExists } = useDriverViewModel(); 
+  const { handleUserCreated, handleLoginSuccess, getSession,} = usePersistentStorageViewModel();
+
 
   const handleOnchange = (text, input) => {
     const maxDigits = PHONE_LENGTHS[countryCode];
@@ -137,45 +138,55 @@ const AuthEntryScreen = ({ navigation }) => {
       phoneno: fullPhoneNumber,
     });
   };
+const onGooglePress = async () => {
+  if (googleLoading) return;
 
-  const onGooglePress = async () => {
-    console.log("auth screen in google press btn");
-   
-    if (googleLoading) return;
+  const result = await handleGoogleSignIn();
 
-    const result = await handleGoogleSignIn();
-    console.log("in google press result",result);
-   
   if (result?.success) {
-    console.log('bofore navigation Google Sign-In Successful');
-    console.log(' bofore navigation Firebase User UID:', result.user.uid);
+    const uid = result.user.uid;
 
-    console.log(' in ser type', result.isNewUser);
-    
-    const noData=true;
-    console.log(' in old user no data ', result.isNewUser);
     const navParams = {
-      uid: result.user.uid,
+      uid,
       email: result.user.email,
       firstName: result.user.displayName,
       isNewUser: result.isNewUser,
       emailVerified: result.user.emailVerified,
       authProvider: 'google',
-    };   
-    if (!result.isNewUser && noData) {
-      console.log('Old user with no data -> PersonalInfoScreen', result.isNewUser);
+    };
+
+    if (result.isNewUser) {
       navigation.replace('PersonalInfoScreen', navParams);
       return;
-    } 
-    else if (!result.isNewUser && !noData) {
-      console.log('Old user with data -> HomeScreen', result.isNewUser);
-      navigation.replace('HomeScreen', navParams);
+    }
+
+    const session = await getSession();
+    if (uid === session.uid && session.userCreated) {
+      if (session.driverCreated) {
+        navigation.replace('HomeScreen', navParams);
+      } else {
+        navigation.replace('LocationSelectionScreen', navParams);
+      }
       return;
-    } 
-    else {
-      console.log('New user / fallback -> PersonalInfoScreen', result.isNewUser);
+    }
+  const userCheck = await userCheckExists(uid);
+
+    if (userCheck?.exists) {
+      const driverCheck = await driverCheckExists(uid);
+
+      if (driverCheck?.exists) {
+        const driverSession = await handleLoginSuccess(uid, true);
+        if (driverSession?.driverCreated) {
+          navigation.replace('HomeScreen', navParams);
+        }
+      } else {
+         const userSession = await handleUserCreated(uid);
+        if (userSession?.userCreated) {
+          navigation.replace('LocationSelectionScreen', navParams);
+        }
+      }
+    } else {
       navigation.replace('PersonalInfoScreen', navParams);
-      return;
     }
   } else if (result && !result.cancelled) {
     console.log('Google Sign-In Failed:', result.error);

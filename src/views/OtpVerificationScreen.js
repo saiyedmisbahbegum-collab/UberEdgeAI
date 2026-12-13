@@ -16,7 +16,9 @@ import {
 
 import { useAppTheme } from '../theme/useAppTheme';
 import useAuthViewModel from '../viewmodels/useAuthViewModel';
-import useUserCheckViewModel from '../viewmodels/useUserCheckViewModel';
+import useUserViewModel from '../viewmodels/useUserViewModel';
+import useDriverViewModel from '../viewmodels/useDriverViewModel';
+import { usePersistentStorageViewModel } from '../viewmodels/usePersistentStorageViewModel';
 
 import Botton from './Components/Botton';
 import Header from './Components/Header';
@@ -31,23 +33,12 @@ const OtpVerificationScreen = ({ navigation, route }) => {
   const { width } = useWindowDimensions();
 
   const styles = useMemo(() => createStyles(theme), [theme]);
+  const { driverCheckExists } = useDriverViewModel(); 
+  const { handleUserCreated, handleLoginSuccess,getSession,} = usePersistentStorageViewModel();
 
-  // Authentication operations
-  const {
-    verifyPhoneOTP,
-    resendPhoneOTP,
-    loading: authLoading,
-    error: authError,
-  } = useAuthViewModel();
+  const {verifyPhoneOTP, resendPhoneOTP, loading: authLoading, error: authError,} = useAuthViewModel();
+  const { userCheckExists, loading: userCheckLoading, error: userCheckError, } = useUserViewModel();
 
-  // User profile operations
-  const {
-    userCheckExists,
-    loading: userCheckLoading,
-    error: userCheckError,
-  } = useUserCheckViewModel();
-
-  // Only phone number is received from AuthEntryScreen
   const { phoneno } = route.params || {};
 
   const isLoading = authLoading || userCheckLoading;
@@ -55,18 +46,14 @@ const OtpVerificationScreen = ({ navigation, route }) => {
   const [isAgreed, setIsAgreed] = useState(false);
   const [showAlert, setShowAlert] = useState(false);
 
-  const [otpDigits, setOtpDigits] = useState(
-    Array(OTP_LENGTH).fill('')
-  );
-
+  const [otpDigits, setOtpDigits] = useState( Array(OTP_LENGTH).fill(''));
   const [error, setError] = useState('');
 
   const inputRefs = useRef([]);
 
   const contentWidth = Math.min(width - 40, 520);
 
-  // Mask phone number: +919876543260 -> 9*******60
-  const maskPhoneNumber = phoneNumber => {
+   const maskPhoneNumber = phoneNumber => {
     const digits = String(phoneNumber || '').replace(/\D/g, '');
 
     const nationalNumber =
@@ -85,7 +72,6 @@ const OtpVerificationScreen = ({ navigation, route }) => {
 
   const maskedPhone = maskPhoneNumber(phoneno);
 
-  // Handle OTP input and paste
   const handleDigitChange = (text, index) => {
     const cleaned = text.replace(/[^0-9]/g, '');
 
@@ -179,46 +165,69 @@ if (!uid) {
   setError('Unable to retrieve your account information.');
   return;
 }
-    // Step 3: Check Firestore registration
-    console.log('Checking user registration...');
+   console.log('Checking user registration...');
 
-    const userCheck = await userCheckExists(uid);
+   const userCheck = await userCheckExists(uid);
+if (!userCheck) {
+  setError('Unable to check your registration. Please try again.');
+  return;
+}
 
-    console.log('User registration result:', userCheck);
+const userPayload = { phoneno, uid, phoneVerified: true };
+if (!userCheck.exists) {
+  navigation.replace('PersonalInfoScreen', userPayload);
+  return;
+}
 
-    if (!userCheck) {
-      setError('Unable to check your registration. Please try again.');
-      return;
-    }
+const session = await getSession();
+if (uid === session.uid && session.userCreated) {
+  if (session.driverCreated) {
+    navigation.reset({
+      index: 0,
+      routes: [
+        {
+          name: 'HomeScreen',
+          params: { ...userPayload, userData: userCheck.userData },
+        },
+      ],
+    });
+  } else {
+    navigation.replace('LocationSelectionScreen', {
+      ...userPayload,
+      userData: userCheck.userData,
+    });
+  }
+  return;
+}
+const driverCheck = await driverCheckExists(uid);
 
-    // Step 4: Prepare user information
-    const userPayload = {
-      phoneno,
-      uid,
-      phoneVerified: true,
-    };
-
-    // Step 5: Navigate according to registration status
-    if (userCheck.exists) {
-      console.log('Existing registered user. Navigating to Home.');
-
-      navigation.reset({
-        index: 0,
-        routes: [
-          {
-            name: 'HomeScreen',
-            params: {
-              ...userPayload,
-              userData: userCheck.userData,
-            },
+if (driverCheck?.exists) {
+  const driverSession = await handleLoginSuccess(uid, true);
+  if (driverSession?.driverCreated) {
+    navigation.reset({
+      index: 0,
+      routes: [
+        {
+          name: 'HomeScreen',
+          params: {
+            ...userPayload,
+            userData: userCheck.userData,
+            driverData: driverCheck.driverData,
           },
-        ],
-      });
-    } else {
-      console.log('New user. Navigating to Personal Information.');
-
-      navigation.replace('PersonalInfoScreen', userPayload);
-    }
+        },
+      ],
+    });
+  }
+} else {
+  // Found ONLY in `users` collection
+  const userSession = await handleUserCreated(uid);
+  if (userSession?.userCreated) {
+    navigation.replace('LocationSelectionScreen', {
+      ...userPayload,
+      userData: userCheck.userData,
+    });
+  }
+}
 
   } catch (err) {
     console.error('OTP verification/navigation error:', err);

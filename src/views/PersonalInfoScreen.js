@@ -6,40 +6,33 @@ import {
   StyleSheet,
   ScrollView,
   KeyboardAvoidingView,
-  Alert,
 } from 'react-native';
-
+import auth from '@react-native-firebase/auth';
 import { useAppTheme } from '../theme/useAppTheme';
 import useUserViewModel from '../viewmodels/useUserViewModel';
-
 import Input from './Components/Input';
 import Botton from './Components/Botton';
 import Header from './Components/Header';
+import CustomAlert from './Components/CustomAlert';
+import { usePersistentStorageViewModel } from '../viewmodels/usePersistentStorageViewModel';
 
-// Format phone number for display
 const formatPhoneForDisplay = phone => {
   if (!phone) return '';
-
   const cleanPhone = phone.trim();
-
   if (/^\+91\d{10}$/.test(cleanPhone)) {
     return `+91 ${cleanPhone.slice(3, 8)} ${cleanPhone.slice(8)}`;
   }
-
   return cleanPhone;
 };
 
-// Normalize phone number for validation and storage
 const normalizePhone = phone => {
-  return phone.replace(/[\s-]/g, '');
+  const cleaned = phone.replace(/[\s-]/g, '');
+  return cleaned.startsWith('+91') ? cleaned : `+91${cleaned}`;
 };
 
-// Split Google's display name when firstName/lastName aren't supplied
 const getGoogleNames = params => {
   const fullName = (params?.displayName || '').trim();
-
   const parts = fullName.split(/\s+/).filter(Boolean);
-
   return {
     firstName: params?.firstName || parts[0] || '',
     lastName: params?.lastName || parts.slice(1).join(' ') || '',
@@ -47,14 +40,10 @@ const getGoogleNames = params => {
 };
 
 const PersonalInfoScreen = ({ navigation, route }) => {
+  const { handleUserCreated } = usePersistentStorageViewModel(navigation);
   const { theme } = useAppTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
-
-  // User ViewModel
-  const {
-    saveUserProfile,
-    loading,
-  } = useUserViewModel();
+  const { saveUserProfile, loading } = useUserViewModel();
 
   const lastNameRef = useRef(null);
   const emailRef = useRef(null);
@@ -62,20 +51,41 @@ const PersonalInfoScreen = ({ navigation, route }) => {
 
   const [isSaving, setIsSaving] = useState(false);
 
-  // Parameters received from previous screen
-  const params = route?.params || {};
+  // State matching CustomAlert's exact props
+  const [alertConfig, setAlertConfig] = useState({
+    visible: false,
+    title: '',
+    message: '',
+    iconName: 'alert-circle-outline',
+    onClose: () => {},
+  });
 
+  const showAlert = ({
+    title,
+    message,
+    iconName = 'alert-circle-outline',
+    onClose,
+  }) => {
+    setAlertConfig({
+      visible: true,
+      title,
+      message,
+      iconName,
+      onClose: () => {
+        setAlertConfig(prev => ({ ...prev, visible: false }));
+        if (onClose) onClose();
+      },
+    });
+  };
+
+  const params = route?.params || {};
+  const uid = params.uid || auth().currentUser?.uid;
   const passedEmail = params.email || '';
   const passedPhone = params.phoneno || '';
-
   const googleNames = getGoogleNames(params);
 
-  // Lock only verified information
-  const isEmailLocked =
-    Boolean(passedEmail) && params.emailVerified === true;
-
-  const isPhoneLocked =
-    Boolean(passedPhone) && params.phoneVerified === true;
+  const isEmailLocked = Boolean(passedEmail) && params.emailVerified === true;
+  const isPhoneLocked = Boolean(passedPhone) && params.phoneVerified === true;
 
   const [inputs, setInputs] = useState({
     firstName: googleNames.firstName,
@@ -86,23 +96,22 @@ const PersonalInfoScreen = ({ navigation, route }) => {
 
   const [errors, setErrors] = useState({});
 
+  const nameRegex = /^[A-Za-zÀ-ÖØ-öø-ÿ]+(?:[ '-][A-Za-zÀ-ÖØ-öø-ÿ]+)*$/;
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  const phoneRegex = /^(?:\+91)?\d{10}$/;
+  // Phone must NOT start with 6-9 (allows 0-5)
+  const phoneRegex = /^(?:\+91)?[0-5]\d{9}$/;
 
-  // Handle input changes
   const handleOnchange = (text, input) => {
     setInputs(prev => ({
       ...prev,
       [input]: text,
     }));
-
     setErrors(prev => ({
       ...prev,
       [input]: null,
     }));
   };
 
-  // Handle individual input errors
   const handleError = (error, input) => {
     setErrors(prev => ({
       ...prev,
@@ -110,62 +119,53 @@ const PersonalInfoScreen = ({ navigation, route }) => {
     }));
   };
 
-
   const validate = () => {
     Keyboard.dismiss();
-
     const newErrors = {};
 
     const firstName = inputs.firstName.trim();
     const lastName = inputs.lastName.trim();
     const email = inputs.email.trim().toLowerCase();
-    const phone = normalizePhone(inputs.phoneno.trim());
+    const rawPhone = inputs.phoneno.replace(/[\s-]/g, '');
 
-    // First name
     if (!firstName) {
       newErrors.firstName = 'Please enter your first name';
-    } else if (!/^[\p{L}]+(?:[ '\-][\p{L}]+)*$/u.test(firstName)) {
+    } else if (!nameRegex.test(firstName)) {
       newErrors.firstName = 'Please enter a valid first name';
     }
 
-    // Last name
     if (!lastName) {
       newErrors.lastName = 'Please enter your last name';
-    } else if (!/^[\p{L}]+(?:[ '\-][\p{L}]+)*$/u.test(lastName)) {
+    } else if (!nameRegex.test(lastName)) {
       newErrors.lastName = 'Please enter a valid last name';
     }
 
-    // Email
     if (!email) {
       newErrors.email = 'Please enter your email address';
     } else if (!emailRegex.test(email)) {
       newErrors.email = 'Please enter a valid email address';
     }
 
-    // Phone number
-    if (!phone) {
+    if (!rawPhone) {
       newErrors.phoneno = 'Please enter your phone number';
-    } else if (!phoneRegex.test(phone)) {
-      newErrors.phoneno = 'Please enter a valid 10-digit phone number';
+    } else if (!phoneRegex.test(rawPhone)) {
+      newErrors.phoneno = 'Enter a valid 10-digit number (cannot start with 6-9)';
     }
 
     setErrors(newErrors);
-
-    // Return false if validation fails
-    if (Object.keys(newErrors).length > 0) {
-      return false;
-    }
-
-    return true;
+    return Object.keys(newErrors).length === 0;
   };
 
   const handleContinue = async () => {
-    // First validate the form
-    if (!validate() || isSaving) {
+    if (!validate() || isSaving || loading) {
       return;
     }
 
     try {
+      if (!uid) {
+        throw new Error('User session expired. Please log in again.');
+      }
+
       setIsSaving(true);
       Keyboard.dismiss();
 
@@ -174,44 +174,34 @@ const PersonalInfoScreen = ({ navigation, route }) => {
       const email = inputs.email.trim().toLowerCase();
       const phone = normalizePhone(inputs.phoneno.trim());
 
-      // Prepare user data for Firestore
       const userData = {
         firstName,
         lastName,
         email,
         phoneNo: phone,
-
         role: params.role || 'driver',
-
         authProvider: params.authProvider || 'phone',
-
         emailVerified: params.emailVerified === true,
         phoneVerified: params.phoneVerified === true,
-
         emailVerifiedBy: params.emailVerifiedBy || '',
         phoneVerifiedBy: params.phoneVerifiedBy || '',
       };
 
-      // Save user profile to Firebase
       await saveUserProfile(userData);
+      const userSession = await handleUserCreated(uid);
 
-      // Navigate only after successful Firebase save
-      navigation.replace('LocationSelectionScreen', {
-        ...params,
-        firstName,
-        lastName,
-        email,
-        phoneno: phone,
-      });
-
+      if (userSession?.uid === uid && userSession?.userCreated === true) {
+        navigation.replace('LocationSelectionScreen');
+      } else {
+        throw new Error('Could not verify your session. Please try again.');
+      }
     } catch (error) {
       console.error('Personal info save error:', error);
-
-      Alert.alert(
-        'Registration Failed',
-        error?.message ||
-          'Unable to save your information. Please try again.',
-      );
+      showAlert({
+        title: 'Registration Failed',
+        message: error?.message || 'Unable to save your information. Please try again.',
+        iconName: 'alert-circle-outline',
+      });
     } finally {
       setIsSaving(false);
     }
@@ -230,7 +220,6 @@ const PersonalInfoScreen = ({ navigation, route }) => {
         <Header />
 
         <View style={styles.formContainer}>
-
           {/* First Name */}
           <Input
             iconName="account-outline"
@@ -271,11 +260,7 @@ const PersonalInfoScreen = ({ navigation, route }) => {
           {/* Email */}
           <Input
             ref={emailRef}
-            iconName={
-              isEmailLocked
-                ? 'check-circle-outline'
-                : 'email-outline'
-            }
+            iconName={isEmailLocked ? 'check-circle-outline' : 'email-outline'}
             label="Email"
             placeholder="Enter your email address"
             value={inputs.email}
@@ -299,11 +284,7 @@ const PersonalInfoScreen = ({ navigation, route }) => {
           {/* Phone Number */}
           <Input
             ref={phoneRef}
-            iconName={
-              isPhoneLocked
-                ? 'check-circle-outline'
-                : 'phone-outline'
-            }
+            iconName={isPhoneLocked ? 'check-circle-outline' : 'phone-outline'}
             label="Phone Number"
             placeholder="Enter your 10-digit phone number"
             value={inputs.phoneno}
@@ -317,15 +298,22 @@ const PersonalInfoScreen = ({ navigation, route }) => {
             onSubmitEditing={handleContinue}
           />
 
-          {/* Continue */}
           <Botton
             title={isSaving || loading ? 'Saving...' : 'Continue'}
             onPress={handleContinue}
+            disabled={isSaving || loading}
             width="100%"
           />
-
         </View>
       </ScrollView>
+
+      <CustomAlert
+        visible={alertConfig.visible}
+        title={alertConfig.title}
+        message={alertConfig.message}
+        iconName={alertConfig.iconName}
+        onClose={alertConfig.onClose}
+      />
     </KeyboardAvoidingView>
   );
 };
@@ -336,12 +324,11 @@ const createStyles = theme =>
       flex: 1,
       backgroundColor: theme.surface,
     },
-
     scrollContent: {
       flexGrow: 1,
       paddingHorizontal: 20,
       paddingTop: 20,
-      paddingBottom: 30,
+   paddingBottom: 30,
     },
 
     formContainer: {

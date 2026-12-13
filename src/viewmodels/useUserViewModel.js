@@ -35,7 +35,30 @@ const useUserViewModel = () => {
     userData => run(() => UserRepository.updateUserProfile(userData)),
     [run],
   );
+ const userCheckExists = async uid => {
+    console.log("useUserViewModel in userCheckExists");
+    setLoading(true);
+    setError(null);
 
+    try {
+      const response = await UserRepository.userCheckExists(uid);
+
+      if (!response.success) {
+        setError(response.message);
+        return null;
+      }
+
+      return response;
+
+    } catch (err) {
+      console.error('User Check ViewModel Error:', err);
+      setError(err.message);
+      return null;
+
+    } finally {
+      setLoading(false);
+    }
+  };
   return {
     user,
     loading,
@@ -43,6 +66,7 @@ const useUserViewModel = () => {
     saveUserProfile,
     getUserProfile,
     updateUserProfile,
+    userCheckExists,
   };
 };
 

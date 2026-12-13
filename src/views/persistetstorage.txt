@@ -1,0 +1,14 @@
+// 1. After user is created (returns { uid, userCreated: true, driverCreated: false } or null)
+const userSession = await handleUserCreated(uid);
+
+// 2. After driver is created (returns { uid, userCreated: true, driverCreated: true } or null)
+const driverSession = await handleDriverCreated();
+
+// 3. After existing user logs in (returns { uid, userCreated, driverCreated } or null)
+const loginSession = await handleLoginSuccess(uid, hasDriverProfile);
+
+// 4. Read current session anytime (returns { uid, userCreated, driverCreated })
+const session = await getSession();
+
+// 5. Clear storage on logout (returns true or false)
+const isLoggedOut = await handleLogout();

@@ -28,15 +28,7 @@ const SlideItem = ({ item, styles }) => (
 );
 
 // Footer component
-const Footer = ({
-  slides,
-  currentSlideIndex,
-  theme,
-  styles,
-  goNextSlide,
-  navigation,
-  buttonWidth,
-}) => (
+const Footer = ({ slides, currentSlideIndex, theme, styles, goNextSlide, navigation, buttonWidth,}) => (
   <View style={styles.footer}>
     <View style={styles.indicatorContainer}>
       {slides.map((_, index) => (
